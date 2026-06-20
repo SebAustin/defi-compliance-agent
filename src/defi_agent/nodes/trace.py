@@ -15,10 +15,10 @@ if TYPE_CHECKING:
 
 def make_trace_node(
     store: TxGraphStore, trace_depth: int
-) -> Callable[[AddressCase], dict[str, TraceResult]]:
+) -> Callable[[AddressCase], dict[str, object]]:
     """Build the trace node bound to a graph store and trace depth."""
 
-    def trace_node(state: AddressCase) -> dict[str, TraceResult]:
+    def trace_node(state: AddressCase) -> dict[str, object]:
         addr = state["address"]
         scan = store.trace_exposure(addr, trace_depth)
         trace = TraceResult(

@@ -8,11 +8,12 @@ license = { text = "MIT" }
 authors = [{ name = "Sebastien Henry" }]
 dependencies = [
   "langgraph==1.0.3",
-  # NOTE: langchain-anthropic dropped — it requires anthropic>=0.41.0 (conflicts with the
-  # pinned anthropic==0.40.0) and is unused: determinations call the raw anthropic SDK to
-  # read Citations char_location blocks, which the langchain wrapper does not expose. See
-  # ASSUMPTIONS.md.
-  "anthropic==0.40.0",
+  # NOTE: langchain-anthropic dropped (unused) and anthropic bumped from the artifact's
+  # 0.40.0: that version PREDATES the Citations API (zero "citation" symbols in the package),
+  # so the citation contract could not run on it. 0.111.0 is the current citations-capable
+  # release. Determinations call the raw anthropic SDK to read Citations char_location blocks.
+  # See ASSUMPTIONS.md.
+  "anthropic==0.111.0",
   "networkx==3.4.2",
   "qdrant-client==1.12.1",
   "voyageai==0.3.2",
@@ -73,7 +74,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "ANN", "INP001", "SLF001", "ARG001", "ARG002", "TC001"]
+"tests/**" = ["S101", "PLR2004", "ANN", "INP001", "SLF001", "ARG001", "ARG002", "TC001", "TC003"]
 "evals/**" = ["S101", "INP001", "T201", "PLR2004"]
 "src/defi_agent/data/generate_graph.py" = ["S311"]  # non-crypto PRNG is correct for synthetic data
 
@@ -104,6 +105,10 @@ asyncio_mode = "strict"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "-q --strict-markers --strict-config"
+filterwarnings = [
+  "ignore:The default value of `allowed_objects`:UserWarning",
+  "ignore::PendingDeprecationWarning",
+]
 
 [tool.coverage.run]
 source = ["src/defi_agent"]
