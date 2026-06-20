@@ -1,0 +1,122 @@
+[project]
+name = "defi-compliance-agent"
+version = "0.1.0"
+description = "LangGraph on-chain compliance agent: multi-hop fund-flow tracing, sanctions screening, citation-grounded risk determinations with conformal abstention, hash-chained audit. Fully synthetic data."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Sebastien Henry" }]
+dependencies = [
+  "langgraph==1.0.3",
+  # NOTE: langchain-anthropic dropped — it requires anthropic>=0.41.0 (conflicts with the
+  # pinned anthropic==0.40.0) and is unused: determinations call the raw anthropic SDK to
+  # read Citations char_location blocks, which the langchain wrapper does not expose. See
+  # ASSUMPTIONS.md.
+  "anthropic==0.40.0",
+  "networkx==3.4.2",
+  "qdrant-client==1.12.1",
+  "voyageai==0.3.2",
+  "slack-sdk==3.33.4",
+  "pydantic==2.9.2",
+  "pydantic-settings==2.6.1",
+  "fastapi==0.115.6",
+  "uvicorn[standard]==0.32.0",
+  "httpx==0.28.1",
+  "scipy==1.14.1",
+  "numpy==2.1.3",
+  "structlog==24.4.0",
+  "typer==0.15.1",
+]
+
+[project.optional-dependencies]
+dev = [
+  "ruff==0.8.4",
+  "mypy==1.13.0",
+  "pytest==8.3.4",
+  "pytest-asyncio==0.24.0",
+  "pytest-cov==6.0.0",
+  "respx==0.21.1",
+]
+
+[project.scripts]
+defi-agent = "defi_agent.api.server:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/defi_agent"]
+
+# ---------------------------------------------------------------------------
+# ruff
+# ---------------------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests", "evals"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+# NOTE: ANN101/ANN102 were REMOVED in ruff 0.8.0 — including them here would warn.
+ignore = [
+  "D",       # docstring rules: production code, docstrings on public APIs only (not enforced everywhere)
+  "COM812",  # trailing comma — conflicts with formatter
+  "ISC001",  # implicit string concat — conflicts with formatter
+  "EM101",   # raw string in exception — noisy for an MVP
+  "EM102",   # f-string in exception
+  "TRY003",  # long exception messages
+  "FIX002",  # line contains TODO
+  "TD002",   # missing TODO author
+  "TD003",   # missing TODO issue link
+  "PLR0913", # too many arguments (nodes/clients take several injected deps)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ANN", "INP001", "SLF001", "ARG001", "ARG002"]
+"evals/**" = ["S101", "INP001", "T201", "PLR2004"]
+"src/defi_agent/data/generate_graph.py" = ["S311"]  # non-crypto PRNG is correct for synthetic data
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "parents"
+
+# ---------------------------------------------------------------------------
+# mypy
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# Scoped stub-gap overrides — ONLY the libraries that ship no stubs.
+# scipy/numpy DO ship stubs at these versions: strict must keep checking them.
+[[tool.mypy.overrides]]
+module = ["networkx.*", "qdrant_client.*", "voyageai.*", "slack_sdk.*"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------------------
+# pytest / coverage
+# ---------------------------------------------------------------------------
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
+
+[tool.coverage.run]
+source = ["src/defi_agent"]
+branch = true
+omit = ["src/defi_agent/api/server.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = false
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+  "def main\\(",
+  "if __name__ == .__main__.:",
+]

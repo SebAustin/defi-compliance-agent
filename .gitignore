@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# venv / uv
+.venv/
+.python-version.local
+
+# tooling caches
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# secrets / local config
+.env
+.env.local
+
+# generated artifacts (regenerated deterministically via `make gen-data`)
+src/defi_agent/data/tx_graph.gexf
+qdrant_storage/
+audit_log.jsonl
+
+# eval run outputs
+evals/runs/
+
+# editor / OS
+.DS_Store
+.idea/
+.vscode/
