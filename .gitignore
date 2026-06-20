@@ -22,10 +22,10 @@ htmlcov/
 .env
 .env.local
 
-# generated artifacts (regenerated deterministically via `make gen-data`)
-src/defi_agent/data/tx_graph.gexf
+# runtime artifacts (NOT the committed synthetic data, which is deterministic + tracked)
 qdrant_storage/
 audit_log.jsonl
+config/conformal.json
 
 # eval run outputs
 evals/runs/

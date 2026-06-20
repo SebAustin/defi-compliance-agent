@@ -73,7 +73,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "PLR2004", "ANN", "INP001", "SLF001", "ARG001", "ARG002"]
+"tests/**" = ["S101", "PLR2004", "ANN", "INP001", "SLF001", "ARG001", "ARG002", "TC001"]
 "evals/**" = ["S101", "INP001", "T201", "PLR2004"]
 "src/defi_agent/data/generate_graph.py" = ["S311"]  # non-crypto PRNG is correct for synthetic data
 
