@@ -1,0 +1,17 @@
+# Local demo stack. The rulebook index runs in-memory inside the agent, so no
+# external Qdrant is required for the MVP. Provide ANTHROPIC_API_KEY + VOYAGE_API_KEY
+# in .env for the live determination path; clean addresses screen with no keys.
+services:
+  agent:
+    build: .
+    image: defi-compliance-agent:0.1.0
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/audit/verify')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

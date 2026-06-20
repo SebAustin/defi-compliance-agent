@@ -1,0 +1,53 @@
+name: ci
+
+on:
+  push: { branches: [main] }
+  pull_request: { branches: [main] }
+
+permissions: { contents: read, pull-requests: write }
+
+jobs:
+  lint-type-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.18"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type-check
+        run: uv run mypy --strict src/
+      - name: Verify synthetic data is deterministic
+        run: uv run python -m defi_agent.data.generate_graph --verify
+      - name: Test (fully mocked, 85% coverage gate)
+        run: uv run pytest --cov=src/defi_agent --cov-report=term-missing --cov-fail-under=85
+
+  eval-smoke:
+    if: github.event_name == 'pull_request'
+    needs: lint-type-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.18"
+          python-version: "3.12"
+          enable-cache: true
+      - run: uv sync --all-extras --frozen
+      - name: Eval smoke (15 cases, mocked oracle — zero spend, gated)
+        run: uv run python -m evals.run_eval --limit 15 | tee eval_summary.txt
+      - uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: eval-smoke
+          message: |
+            ### DeFi compliance eval (mocked oracle, 15 cases)
+            Gated on false-negative rate ≤ 0.03, citation coverage ≥ 0.99,
+            sanctioned-exposure recall ≥ 0.95. The mocked run validates the full
+            pipeline + the gate logic with zero API spend; the live eval
+            (`make eval` with keys) measures model quality.
